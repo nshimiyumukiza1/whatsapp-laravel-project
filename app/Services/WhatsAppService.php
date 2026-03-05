@@ -10,10 +10,10 @@ class WhatsAppService
 
     public function __construct()
     {
-        $this->twilio = new Client(
-            config('services.twilio.sid'),
-            config('services.twilio.token')
-        );
+       $this->twilio = new Client(
+    env('TWILIO_SID'),
+    env('TWILIO_AUTH_TOKEN')
+);
     }
 
     public function sendMessage($to, $message)
@@ -21,7 +21,7 @@ class WhatsAppService
         return $this->twilio->messages->create(
             "whatsapp:$to",
             [
-                'from' => config('services.twilio.whatsapp_from'),
+                'from' => env('TWILIO_WHATSAPP_FROM')
                 'body' => $message
             ]
         );

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Models\Product; // <--- import at the top
 use App\Http\Controllers\ProductController;
+use App\Services\OdooService;
 
 Route::get('/', function () {
     return view('welcome');
@@ -18,3 +19,10 @@ Route::get('/create-product', function () {
 
     return 'Product created and WhatsApp message sent!';
 });
+Route::get('/test-odoo', function() {
+    $odoo = new OdooService();
+    $result = $odoo->createProduct('Test Laptop', 2500);
+
+    return response()->json($result);
+});
+
