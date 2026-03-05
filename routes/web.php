@@ -27,5 +27,5 @@ Route::get('/test-odoo', function() {
 
 Route::get('/test-odoo', function () {
     $odoo = new OdooService();
-    return 'OdooService instantiated successfully';
+   return $odoo->testConnection();
 });

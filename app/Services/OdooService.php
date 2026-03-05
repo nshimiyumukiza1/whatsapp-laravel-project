@@ -1,5 +1,6 @@
 <?php
 namespace App\Services;
+
 use GuzzleHttp\Client;
 use Illuminate\Support\Facades\Log;
 
@@ -13,56 +14,95 @@ class OdooService
 
     public function __construct()
     {
-        $this->url = env('ODOO_URL');
-        $this->db = env('ODOO_DB');
-        $this->username = env('ODOO_USERNAME');
-        $this->password = env('ODOO_PASSWORD');
+        $this->url = env('ODOO_URL');         // e.g., http://localhost:8069
+        $this->db = env('ODOO_DB');           // e.g., odoo_test
+        $this->username = env('ODOO_USERNAME'); // e.g., admin
+        $this->password = env('ODOO_PASSWORD'); // e.g., admin
 
         $this->client = new Client([
             'base_uri' => $this->url,
-            'timeout' => 5, // 5 seconds timeout
+            'timeout'  => 5, // 5 seconds
         ]);
     }
 
-    public function createProduct(array $data)
+    // Authenticate and get user ID
+    protected function authenticate()
     {
         try {
-            // Example: simple JSON-RPC call to Odoo /api endpoint
-            $response = $this->client->post('/api/product.product', [
+            $response = $this->client->post('/jsonrpc', [
                 'json' => [
                     'jsonrpc' => '2.0',
-                    'method' => 'create',
-                    'params' => [
-                        'db' => $this->db,
-                        'username' => $this->username,
-                        'password' => $this->password,
-                        'data' => $data,
-                    ]
+                    'method'  => 'call',
+                    'params'  => [
+                        'service' => 'common',
+                        'method'  => 'login',
+                        'args'    => [
+                            $this->db,
+                            $this->username,
+                            $this->password
+                        ]
+                    ],
+                    'id' => time()
                 ]
             ]);
 
             $result = json_decode($response->getBody(), true);
-            return $result['result']['id'] ?? null;
+
+            if (isset($result['result'])) {
+                return $result['result']; // user ID
+            }
+
+            throw new \Exception('Odoo login failed: '.$response->getBody());
+
+        } catch (\Exception $e) {
+            Log::error('Odoo Authentication Error: '.$e->getMessage());
+            throw $e;
+        }
+    }
+
+    // Create product in Odoo
+    public function createProduct(array $data)
+    {
+        try {
+            $uid = $this->authenticate();
+
+            $response = $this->client->post('/jsonrpc', [
+                'json' => [
+                    'jsonrpc' => '2.0',
+                    'method'  => 'call',
+                    'params'  => [
+                        'service' => 'object',
+                        'method'  => 'execute_kw',
+                        'args'    => [
+                            $this->db,
+                            $uid,
+                            $this->password,
+                            'product.product', // Odoo model
+                            'create',          // method
+                            [$data]            // product data array
+                        ]
+                    ],
+                    'id' => time()
+                ]
+            ]);
+
+            $result = json_decode($response->getBody(), true);
+            return $result['result'] ?? null;
 
         } catch (\Exception $e) {
             Log::error('Odoo Create Product Error: '.$e->getMessage());
-            return null; // fail silently
+            return null;
         }
     }
-    public function testConnection()
-{
-    try {
-        $response = $this->client->get('/web/database/validate_login', [
-            'query' => [
-                'db' => $this->db,
-                'login' => $this->username,
-                'password' => $this->password
-            ]
-        ]);
 
-        return json_decode($response->getBody(), true);
-    } catch (\Exception $e) {
-        throw new \Exception('Cannot connect to Odoo: '.$e->getMessage());
+    // Optional: test connection
+    public function testConnection()
+    {
+        try {
+            $uid = $this->authenticate();
+            return "Connected successfully. User ID: $uid";
+        } catch (\Exception $e) {
+            return "Connection failed: ".$e->getMessage();
+        }
     }
-}
 }
