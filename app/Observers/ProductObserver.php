@@ -22,7 +22,7 @@ class ProductObserver
     {
         $odooId = null;
 
-        // Send product to Odoo
+        // Send product to Odoo safely
         try {
             $odooData = [
                 'name' => $product->name,
@@ -35,7 +35,7 @@ class ProductObserver
             Log::error('Odoo Error: '.$e->getMessage());
         }
 
-        // Send WhatsApp notification
+        // Send WhatsApp safely
         try {
             $message = "New Product Created!\n";
             $message .= "Name: {$product->name}\n";

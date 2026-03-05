@@ -1,9 +1,8 @@
 <?php
-
+use App\Services\OdooService;
 use Illuminate\Support\Facades\Route;
 use App\Models\Product; // <--- import at the top
 use App\Http\Controllers\ProductController;
-use App\Services\OdooService;
 
 Route::get('/', function () {
     return view('welcome');
@@ -26,3 +25,7 @@ Route::get('/test-odoo', function() {
     return response()->json($result);
 });
 
+Route::get('/test-odoo', function () {
+    $odoo = new OdooService();
+    return 'OdooService instantiated successfully';
+});
